@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sorry, Puchki</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style>
+    :root{ --glass: rgba(255,255,255,.14); --glass2: rgba(255,255,255,.22); }
+    body{
+      min-height: 100vh;
+      background:
+        radial-gradient(1200px 700px at 15% 20%, rgba(255, 170, 210, .55), transparent 60%),
+        radial-gradient(900px 650px at 85% 25%, rgba(170, 210, 255, .55), transparent 60%),
+        radial-gradient(800px 600px at 50% 90%, rgba(255, 210, 170, .45), transparent 60%),
+        linear-gradient(135deg, #0b1020, #0a1632 45%, #120a24);
+      overflow-x: hidden;
+    }
+
+    /* Floating hearts */
+    .hearts {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .heart {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      transform: rotate(45deg);
+      opacity: .0;
+      animation: floatUp linear infinite;
+      filter: drop-shadow(0 10px 20px rgba(255, 105, 180, .35));
+    }
+    .heart::before,
+    .heart::after{
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      background: currentColor;
+      border-radius: 999px;
+    }
+    .heart{ background: currentColor; }
+    .heart::before{ left: -7px; }
+    .heart::after{ top: -7px; }
+
+    @keyframes floatUp{
+      0%{ transform: translateY(30px) rotate(45deg) scale(.85); opacity: 0; }
+      12%{ opacity: .75; }
+      70%{ opacity: .55; }
+      100%{ transform: translateY(-110vh) rotate(45deg) scale(1.25); opacity: 0; }
+    }
+
+    /* Glass card */
+    .glass{
+      background: linear-gradient(180deg, var(--glass2), var(--glass));
+      border: 1px solid rgba(255,255,255,.18);
+      box-shadow: 0 20px 60px rgba(0,0,0,.35);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    /* Subtle glow */
+    .glow{
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,.06),
+        0 0 60px rgba(255, 105, 180, .15),
+        0 0 120px rgba(120, 180, 255, .12);
+    }
+
+    /* Button ripple */
+    .btn{
+      position: relative;
+      overflow: hidden;
+    }
+    .btn::after{
+      content: "";
+      position: absolute;
+      inset: -120px;
+      background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), rgba(255,255,255,.35), transparent 55%);
+      opacity: 0;
+      transition: opacity .25s ease;
+    }
+    .btn:hover::after{ opacity: 1; }
+
+    /* No button move container */
+    #choiceStage{
+      position: relative;
+      height: 120px;
+    }
+    #noBtn{
+      position: absolute;
+      right: 0;
+      top: 0;
+    }
+
+    /* Confetti hearts */
+    .pop-heart{
+      position: fixed;
+      left: 50%;
+      top: 55%;
+      width: 16px;
+      height: 16px;
+      transform: translate(-50%, -50%) rotate(45deg);
+      pointer-events: none;
+      opacity: 1;
+      z-index: 50;
+      filter: drop-shadow(0 12px 24px rgba(255, 105, 180, .35));
+    }
+    .pop-heart::before,.pop-heart::after{
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      background: currentColor;
+      border-radius: 999px;
+    }
+    .pop-heart{ background: currentColor; }
+    .pop-heart::before{ left: -8px; }
+    .pop-heart::after{ top: -8px; }
+
+    /* Stickers / gifs */
+    .stickerBtn{
+      position: relative;
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.06));
+      border: 1px solid rgba(255,255,255,.14);
+      padding: 12px;
+      transition: transform .18s ease, background .18s ease;
+    }
+    .stickerBtn:hover{
+      transform: translateY(-2px);
+      background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.08));
+    }
+    .stickerImg{
+      width: 100%;
+      height: 92px;
+      object-fit: contain;
+      filter: drop-shadow(0 16px 24px rgba(0,0,0,.35));
+      transform-origin: 50% 70%;
+      transition: transform .18s ease;
+    }
+    .stickerBtn:hover .stickerImg{ transform: rotate(-2deg) scale(1.04); }
+    .wiggle{ animation: wiggle .38s ease-in-out 1; }
+    @keyframes wiggle{
+      0%{ transform: rotate(0deg) scale(1); }
+      25%{ transform: rotate(-6deg) scale(1.02); }
+      50%{ transform: rotate(6deg) scale(1.04); }
+      100%{ transform: rotate(0deg) scale(1); }
+    }
+
+    /* Toast */
+    .toast{
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      z-index: 70;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.18);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 20px 60px rgba(0,0,0,.4);
+      max-width: min(520px, calc(100vw - 24px));
+    }
+
+    @media (prefers-reduced-motion: reduce){
+      .heart{ animation: none !important; opacity: .25; }
+      .wiggle{ animation: none !important; }
+    }
+  </style>
+</head>
+<body class="text-white">
+  <div class="hearts" id="hearts"></div>
+
+  <main class="relative z-10 min-h-screen flex items-center justify-center p-5">
+    <section class="w-full max-w-3xl glass glow rounded-3xl p-6 sm:p-10">
+      <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <p class="text-xs tracking-[0.25em] uppercase text-white/70">A small note from your chuchu🌟</p>
+          <h1 class="mt-2 text-3xl sm:text-4xl font-semibold leading-tight">
+            I’m really sorry, <span class="text-pink-200">my love</span>.
+          </h1>
+          <p class="mt-3 text-white/80 leading-relaxed">
+            I scolded you so much since yesterday, and that wasn’t fair. I don’t want to hurt you babiee💗...
+            I want to protect your heart, hold your hand, and make you feel safe with me💌.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <button id="musicBtn" class="btn rounded-2xl px-4 py-3 bg-white/12 hover:bg-white/18 border border-white/15 transition" aria-pressed="false">
+            <div class="flex items-center gap-3">
+              <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 border border-white/10">♫</span>
+              <div class="text-left">
+                <div class="text-sm font-medium">Play music</div>
+                <div class="text-xs text-white/70">yours.mp3</div>
+              </div>
+            </div>
+          </button>
+          <audio id="audio" src="yours.mp3" preload="auto"></audio>
+        </div>
+      </header>
+
+      <div class="mt-8 grid gap-5 sm:grid-cols-2">
+        <div class="rounded-2xl bg-white/8 border border-white/10 p-5">
+          <h2 class="text-lg font-semibold">forgive me puchki</h2>
+          <p class="mt-2 text-white/80">
+            I’m choosing you — again and again. I’ll listen better, speak softer, and love louder.
+          </p>
+          <ul class="mt-4 space-y-2 text-sm text-white/80">
+            <li class="flex gap-2"><span class="text-pink-200">•</span> I’m sorry for the harsh words.</li>
+            <li class="flex gap-2"><span class="text-pink-200">•</span> You deserve patience and respect.</li>
+            <li class="flex gap-2"><span class="text-pink-200">•</span> I love you more than my ego.</li>
+          </ul>
+
+          <div class="mt-5 rounded-2xl bg-white/6 border border-white/10 p-4">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <div class="text-sm font-semibold">Love meter</div>
+                <div class="text-xs text-white/70">Drag it. (It only goes up… like my love.)</div>
+              </div>
+              <div id="meterBadge" class="text-xs px-3 py-1 rounded-full bg-pink-500/20 border border-pink-200/20 text-pink-100">100%</div>
+            </div>
+            <input id="loveMeter" type="range" min="80" max="100" value="100" class="mt-3 w-full accent-pink-400" />
+            <div id="meterText" class="mt-2 text-sm text-white/80">Maximum puchki-approved love.</div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-white/8 border border-white/10 p-5">
+          <h2 class="text-lg font-semibold">Will you forgive me?</h2>
+          <p class="mt-2 text-white/80">Choose one (but… please don’t break my heart).</p>
+
+          <div id="choiceStage" class="mt-4 rounded-2xl bg-white/6 border border-white/10 p-4 flex items-start justify-start">
+            <button id="yesBtn" class="btn rounded-xl px-6 py-3 bg-pink-500/80 hover:bg-pink-500 text-white font-semibold border border-white/10 transition">
+              Yes
+            </button>
+            <button id="noBtn" class="btn rounded-xl px-6 py-3 bg-white/10 hover:bg-white/16 text-white font-semibold border border-white/12 transition">
+              No
+            </button>
+          </div>
+
+          <div id="result" class="mt-4 hidden rounded-2xl border border-white/10 bg-white/8 p-4">
+            <div class="flex items-start gap-3">
+              <div class="h-10 w-10 rounded-xl bg-pink-500/20 border border-pink-200/20 flex items-center justify-center">❤</div>
+              <div>
+                <div class="font-semibold">Thank you, my puchki.</div>
+                <div class="text-sm text-white/80">I’ll prove it with actions, not just words. I love you.</div>
+              </div>
+            </div>
+          </div>
+
+          <p class="mt-3 text-xs text-white/60">
+            Tip: If “No” keeps running away… it’s because your smile is too powerful.
+          </p>
+        </div>
+      </div>
+
+      <section class="mt-5 rounded-3xl bg-white/6 border border-white/10 p-5">
+        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+          <div>
+            <h3 class="text-lg font-semibold">Playful corner (cute stickers)</h3>
+            <p class="mt-1 text-sm text-white/75">Tap a sticker for a tiny surprise. (Yes, I’m trying to make you smile.)</p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="cuteLineBtn" class="btn rounded-xl px-4 py-2 bg-white/10 hover:bg-white/16 border border-white/12 text-sm font-semibold transition">Say something cute</button>
+            <button id="miniBurst" class="btn rounded-xl px-4 py-2 bg-pink-500/30 hover:bg-pink-500/45 border border-white/12 text-sm font-semibold transition">Pop hearts</button>
+          </div>
+        </div>
+
+        <div id="cuteLine" class="mt-3 text-sm text-white/85 rounded-2xl bg-white/8 border border-white/10 p-4">
+          "If I could, I’d press undo on my scolding and press hug on you." — your silly boyfriend
+        </div>
+
+        <div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <button class="stickerBtn" data-sticker="1" aria-label="Cute sticker 1">
+            <img class="stickerImg" alt="Cute sticker" src="love.gif" />
+            <div class="mt-2 text-xs text-white/70">Tap me</div>
+          </button>
+          <button class="stickerBtn" data-sticker="2" aria-label="Cute sticker 2">
+            <img class="stickerImg" alt="Cute sticker" src="love2.gif" />
+            <div class="mt-2 text-xs text-white/70">Tap me</div>
+          </button>
+          <button class="stickerBtn" data-sticker="3" aria-label="Cute sticker 3">
+            <img class="stickerImg" alt="Cute sticker" src="love3.gif" />
+            <div class="mt-2 text-xs text-white/70">Tap me</div>
+          </button>
+          <button class="stickerBtn" data-sticker="4" aria-label="Cute sticker 4">
+            <img class="stickerImg" alt="Cute sticker" src="love4.gif" />
+            <div class="mt-2 text-xs text-white/70">Tap me</div>
+          </button>
+        </div>
+
+        <p class="mt-3 text-xs text-white/60">If any GIF doesn’t load, your internet is being jealous of us. Try refreshing.</p>
+      </section>
+
+      <footer class="mt-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-white/60">
+        <div>Made with love, honesty, and a promise to do better.</div>
+        <button id="replayHearts" class="underline underline-offset-4 hover:text-white/80">Send extra hearts</button>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    // ---- Floating background hearts ----
+    const heartsEl = document.getElementById('hearts');
+    const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function rand(min, max){ return Math.random() * (max - min) + min; }
+
+    function spawnBgHeart(){
+      const h = document.createElement('div');
+      h.className = 'heart';
+      const left = rand(0, 100);
+      const dur = rand(7, 15);
+      const delay = rand(0, 4);
+      const size = rand(10, 18);
+      const colors = ['#ff6bb5', '#ffd1e8', '#ffb3d9', '#a6d8ff', '#ffc6a6'];
+      h.style.left = left + 'vw';
+      h.style.bottom = '-30px';
+      h.style.animationDuration = dur + 's';
+      h.style.animationDelay = delay + 's';
+      h.style.color = colors[Math.floor(Math.random()*colors.length)];
+      h.style.width = size + 'px';
+      h.style.height = size + 'px';
+      // update pseudo sizes through scale (simple)
+      h.style.transform = 'rotate(45deg)';
+      heartsEl.appendChild(h);
+
+      // Remove after animation
+      const totalMs = (dur + delay) * 1000 + 200;
+      setTimeout(() => h.remove(), totalMs);
+    }
+
+    if (!prefersReduced){
+      for (let i=0;i<18;i++) spawnBgHeart();
+      setInterval(() => spawnBgHeart(), 550);
+    }
+
+    // ---- Button hover ripple coords ----
+    document.addEventListener('pointermove', (e) => {
+      const btn = e.target.closest('.btn');
+      if(!btn) return;
+      const r = btn.getBoundingClientRect();
+      const x = ((e.clientX - r.left) / r.width) * 100;
+      const y = ((e.clientY - r.top) / r.height) * 100;
+      btn.style.setProperty('--x', x + '%');
+      btn.style.setProperty('--y', y + '%');
+    }, {passive:true});
+
+    // ---- Yes/No interaction ----
+    const stage = document.getElementById('choiceStage');
+    const yesBtn = document.getElementById('yesBtn');
+    const noBtn = document.getElementById('noBtn');
+    const result = document.getElementById('result');
+
+    function placeNoButtonRandom(){
+      const padding = 6;
+      const s = stage.getBoundingClientRect();
+      const b = noBtn.getBoundingClientRect();
+
+      const maxX = Math.max(padding, s.width - b.width - padding);
+      const maxY = Math.max(padding, s.height - b.height - padding);
+
+      const x = rand(padding, maxX);
+      const y = rand(padding, maxY);
+
+      noBtn.style.left = x + 'px';
+      noBtn.style.top = y + 'px';
+      noBtn.style.right = 'auto';
+    }
+
+    // initial position
+    requestAnimationFrame(() => {
+      // ensure stage has layout
+      noBtn.style.left = 'auto';
+      noBtn.style.top = '0px';
+      noBtn.style.right = '0px';
+    });
+
+    function dodge(){
+      placeNoButtonRandom();
+      noBtn.animate([
+        { transform: 'translate(0,0) scale(1)' },
+        { transform: 'translate(0,0) scale(1.05)' },
+        { transform: 'translate(0,0) scale(1)' }
+      ], { duration: 220, easing: 'ease-out' });
+    }
+
+    noBtn.addEventListener('mouseenter', dodge);
+    noBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); dodge(); });
+
+    function popHeartsBurst(count=18){
+      const colors = ['#ff6bb5', '#ffd1e8', '#ffb3d9', '#a6d8ff', '#ffc6a6'];
+      for(let i=0;i<count;i++){
+        const p = document.createElement('div');
+        p.className = 'pop-heart';
+        p.style.color = colors[Math.floor(Math.random()*colors.length)];
+        const angle = rand(0, Math.PI * 2);
+        const dist = rand(30, 170);
+        const dx = Math.cos(angle) * dist;
+        const dy = Math.sin(angle) * dist;
+        const rot = rand(-70, 70);
+        const scale = rand(.8, 1.4);
+        document.body.appendChild(p);
+
+        p.animate([
+          { transform: `translate(-50%, -50%) rotate(45deg) scale(${scale})`, opacity: 1 },
+          { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${45+rot}deg) scale(${scale*1.1})`, opacity: 0 }
+        ], { duration: rand(700, 1100), easing: 'cubic-bezier(.2,.8,.2,1)' });
+
+        setTimeout(() => p.remove(), 1200);
+      }
+    }
+
+    yesBtn.addEventListener('click', () => {
+      result.classList.remove('hidden');
+      popHeartsBurst(26);
+      // soften the no button behavior after yes
+      noBtn.disabled = true;
+      noBtn.classList.add('opacity-50');
+      noBtn.style.position = 'static';
+      noBtn.textContent = 'No (disabled)';
+
+      // extra sweetness
+      const extra = 'Thank you for choosing us. I’ll love you gently, daily.';
+      const cuteLineEl = document.getElementById('cuteLine');
+      if (cuteLineEl) cuteLineEl.textContent = '“' + extra + '”';
+      showToast('She said YES. My heart is doing backflips.');
+
+      // scroll into result if needed
+      result.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'nearest' });
+    });
+
+    document.getElementById('replayHearts').addEventListener('click', () => popHeartsBurst(22));
+
+    // ---- Music button ----
+    const audio = document.getElementById('audio');
+    const musicBtn = document.getElementById('musicBtn');
+
+    async function toggleMusic(){
+      try{
+        if (audio.paused){
+          await audio.play();
+          musicBtn.setAttribute('aria-pressed','true');
+          musicBtn.querySelector('.text-sm').textContent = 'Pause music';
+        } else {
+          audio.pause();
+          musicBtn.setAttribute('aria-pressed','false');
+          musicBtn.querySelector('.text-sm').textContent = 'Play music';
+        }
+      } catch (err){
+        // If browser blocks play, hint user
+        musicBtn.querySelector('.text-sm').textContent = 'Tap to play';
+      }
+    }
+
+    musicBtn.addEventListener('click', toggleMusic);
+
+    // reset label when audio ends
+    audio.addEventListener('ended', () => {
+      musicBtn.setAttribute('aria-pressed','false');
+      musicBtn.querySelector('.text-sm').textContent = 'Play music';
+    });
+
+    // Ensure no button stays inside stage on resize
+    window.addEventListener('resize', () => {
+      // only if still dodging
+      if (!noBtn.disabled) placeNoButtonRandom();
+    }, {passive:true});
+
+    // ---- Playful corner: stickers, cute lines, love meter ----
+    const cuteLine = document.getElementById('cuteLine');
+    const cuteLineBtn = document.getElementById('cuteLineBtn');
+    const miniBurst = document.getElementById('miniBurst');
+
+    const lines = [
+      'Okay listen… I was wrong. But I’m also very in love with you. Both are true.',
+      'If kisses were apology points, you’d be a billionaire right now.',
+      'I’m sorry for the scolding. I only want to speak softly and love loudly.',
+      'Your smile is my favorite place. Can I come back there?',
+      'Forgive me, puchki. I’ll be gentle with my words and strong with my care.',
+      'I miss you. Even when you’re right here. That’s how much I love you.',
+      'I promise: less ego, more hugs.',
+      'Can we restart from a cuddle checkpoint?',
+      'I’m applying for the job of “best boyfriend”—references: my heart, your heart.',
+    ];
+
+    function setCuteLine(text){
+      cuteLine.textContent = '“' + text + '”';
+      // tiny hearts when line changes
+      if (!prefersReduced) popHeartsBurst(10);
+    }
+
+    cuteLineBtn?.addEventListener('click', () => {
+      const pick = lines[Math.floor(Math.random() * lines.length)];
+      setCuteLine(pick);
+    });
+
+    miniBurst?.addEventListener('click', () => popHeartsBurst(16));
+
+    // Toast helper
+    let toastTimer = null;
+    function showToast(message){
+      let t = document.getElementById('toast');
+      if (!t){
+        t = document.createElement('div');
+        t.id = 'toast';
+        t.className = 'toast text-sm text-white/90';
+        document.body.appendChild(t);
+      }
+      t.innerHTML = `
+        <div class="flex items-start gap-3">
+          <div class="h-9 w-9 rounded-xl bg-white/10 border border-white/10 flex items-center justify-center">✨</div>
+          <div>
+            <div class="font-semibold">For my puchki</div>
+            <div class="text-white/80">${message}</div>
+          </div>
+        </div>
+      `;
+      t.animate([
+        { opacity: 0, transform: 'translateX(-50%) translateY(10px) scale(.98)' },
+        { opacity: 1, transform: 'translateX(-50%) translateY(0px) scale(1)' }
+      ], { duration: prefersReduced ? 0 : 220, easing: 'ease-out' });
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        t?.animate([
+          { opacity: 1, transform: 'translateX(-50%) translateY(0px) scale(1)' },
+          { opacity: 0, transform: 'translateX(-50%) translateY(10px) scale(.98)' }
+        ], { duration: prefersReduced ? 0 : 220, easing: 'ease-in' });
+        setTimeout(() => t?.remove(), prefersReduced ? 0 : 230);
+      }, 2600);
+    }
+
+    // Sticker interactions
+    const stickerMessages = {
+      1: 'Sending you a warm hug. (Please accept. No returns.)',
+      2: 'I owe you 1 apology + 100 forehead kisses.',
+      3: 'If I scold again, you can bonk me with a pillow.',
+      4: 'You’re my favorite person. Always.',
+    };
+
+    document.querySelectorAll('.stickerBtn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const img = btn.querySelector('.stickerImg');
+        img?.classList.remove('wiggle');
+        // restart animation
+        void img?.offsetWidth;
+        img?.classList.add('wiggle');
+
+        const id = btn.getAttribute('data-sticker');
+        showToast(stickerMessages[id] || 'I love you, puchki.');
+        if (!prefersReduced) popHeartsBurst(12);
+      });
+    });
+
+    // Love meter
+    const loveMeter = document.getElementById('loveMeter');
+    const meterBadge = document.getElementById('meterBadge');
+    const meterText = document.getElementById('meterText');
+
+    function updateMeter(){
+      const v = Number(loveMeter.value);
+      meterBadge.textContent = v + '%';
+      const texts = {
+        80: 'Still a lot… but I can do better. (And I will.)',
+        85: 'Okay okay… I’m learning. Softer words. More love.',
+        90: 'High love levels detected. Approaching cuddle zone.',
+        95: 'Almost perfect. Just missing… your smile.',
+        100: 'Maximum puchki-approved love.'
+      };
+      const nearest = v >= 100 ? 100 : v >= 95 ? 95 : v >= 90 ? 90 : v >= 85 ? 85 : 80;
+      meterText.textContent = texts[nearest];
+    }
+    loveMeter?.addEventListener('input', updateMeter);
+    updateMeter();
+  </script>
+</body>
+</html>
